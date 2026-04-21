@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>حجز فنادق - 10 صفحات</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background: #eef2f7;
+            padding: 16px;
+        }
+
+        .app {
+            max-width: 500px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 28px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+            min-height: 650px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* الهيدر */
+        .header {
+            background: #1a3c34;
+            color: white;
+            padding: 18px 20px;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .back-btn {
+            background: rgba(255,255,255,0.2);
+            border: none;
+            color: white;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            font-size: 20px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .back-btn.hidden {
+            visibility: hidden;
+            pointer-events: none;
+        }
+
+        .page-title {
+            flex: 1;
+            font-size: 18px;
+            font-weight: bold;
+            text-align: center;
+        }
+
+        /* منطقة الصفحات */
+        .pages-area {
+            flex: 1;
+            padding: 20px;
+            min-height: 500px;
+        }
+
+        .page {
+            display: none;
+            animation: fade 0.3s ease;
+        }
+
+        .page.active {
+            display: block;
+        }
+
+        @keyframes fade {
+            from { opacity: 0; transform: translateX(10px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        /* العناصر */
+        .hotel-card {
+            background: #f8fafc;
+            border-radius: 20px;
+            padding: 16px;
+            margin-bottom: 12px;
+            cursor: pointer;
+            border: 1px solid #e2e8f0;
+            transition: all 0.2s;
+        }
+
+        .hotel-card:hover {
+            background: #f1f5f9;
+            transform: scale(0.98);
+        }
+
+        .hotel-name {
+            font-size: 18px;
+            font-weight: bold;
+            color: #1a3c34;
+        }
+
+        .hotel-price {
+            color: #2d6a4f;
+            font-weight: bold;
+            margin-top: 8px;
+        }
+
+        .btn {
+            background: #1a3c34;
+            color: white;
+            border: none;
+            padding: 14px;
+            border-radius: 40px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            width: 100%;
+            margin-top: 12px;
+            text-align: center;
+        }
+
+        .btn-outline {
+            background: white;
+            color: #1a3c34;
+            border: 2px solid #1a3c34;
+        }
+
+        .form-group {
+            margin-bottom: 16px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 6px;
+            font-weight: bold;
+            color: #334155;
+        }
+
+        .form-group input,
+        .form-group select {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 16px;
+            font-size: 14px;
+        }
+
+        .summary-box {
+            background: #f0fdf4;
+            border-radius: 20px;
+            padding: 20px;
+            margin: 16px 0;
+        }
+
+        /* التنقل السفلي */
+        .bottom-nav {
+            display: flex;
+            background: white;
+            border-top: 1px solid #e2e8f0;
+            padding: 8px;
+        }
+
+        .nav-item {
+            flex: 1;
+            text-align: center;
+            padding: 10px;
+            cursor: pointer;
+            border-radius: 20px;
+            font-weight: 500;
+            color: #64748b;
+        }
+
+        .nav-item.active {
+            background: #e6f4ea;
+            color: #1a3c34;
+        }
+
+        hr {
+            margin: 16px 0;
+        }
+    </style>
+</head>
+<body>
+<div class="app">
+    <div class="header">
+        <button class="back-btn hidden" id="backBtn">→</button>
+        <div class="page-title" id="pageTitle">🏨 الفنادق</div>
+        <div style="width: 40px;"></div>
+    </div>
+
+    <div class="pages-area" id="pagesArea">
+        <!-- الصفحة 1: قائمة الفنادق -->
+        <div class="page active" id="page1">
+            <div id="hotelsContainer"></div>
+        </div>
+
+        <!-- الصفحة 2: تفاصيل الفندق -->
+        <div class="page" id="page2">
+            <div id="hotelDetails"></div>
+            <button class="btn" id="toBookingBtn">📝 احجز الآن</button>
+        </div>
+
+        <!-- الصفحة 3: نموذج الحجز -->
+        <div class="page" id="page3">
+            <h3>✏️ أدخل بياناتك</h3>
+            <div class="form-group">
+                <label>الاسم الكامل</label>
+                <input type="text" id="guestName" placeholder="أدخل اسمك">
+            </div>
+            <div class="form-group">
+                <label>تاريخ الوصول</label>
+                <input type="date" id="checkin">
+            </div>
+            <div class="form-group">
+                <label>تاريخ المغادرة</label>
+                <input type="date" id="checkout">
+            </div>
+            <div class="form-group">
+                <label>عدد الغرف</label>
+                <select id="rooms">
+                    <option>1</option>
+                    <option>2</option>
+                    <option>3</option>
+                </select>
+            </div>
+            <button class="btn" id="toSummaryBtn">📋 عرض الملخص</button>
+        </div>
+
+        <!-- الصفحة 4: ملخص الحجز -->
+        <div class="page" id="page4">
+            <div id="summary"></div>
+            <button class="btn" id="toPaymentBtn">💳 متابعة للدفع</button>
+        </div>
+
+        <!-- الصفحة 5: الدفع -->
+        <div class="page" id="page5">
+            <h3>💳 طريقة الدفع</h3>
+            <div class="form-group">
+                <label><input type="radio" name="payment" value="card" checked> بطاقة ائتمان</label><br>
+                <label><input type="radio" name="payment" value="paypal"> باي بال</label>
+            </div>
+            <div class="form-group" id="cardDetails">
+                <input type="text" placeholder="رقم البطاقة" style="margin-bottom: 8px;">
+                <input type="text" placeholder="تاريخ الانتهاء">
+            </div>
+            <button class="btn" id="confirmPaymentBtn">✅ تأكيد الدفع</button>
+        </div>
+
+        <!-- الصفحة 6: نجاح الحجز -->
+        <div class="page" id="page6">
+            <div id="successMessage"></div>
+            <button class="btn btn-outline" id="newBookingBtn">➕ حجز جديد</button>
+            <button class="btn" id="myBookingsBtn">📋 حجوزاتي</button>
+        </div>
+
+        <!-- الصفحة 7: قائمة الحجوزات -->
+        <div class="page" id="page7">
+            <h3>📋 حجوزاتي</h3>
+            <div id="bookingsList"></div>
+        </div>
+
+        <!-- الصفحة 8: تفاصيل حجز معين -->
+        <div class="page" id="page8">
+            <div id="bookingDetail"></div>
+            <button class="btn btn-outline" id="backToBookings">← رجوع</button>
+        </div>
+
+        <!-- الصفحة 9: الملف الشخصي -->
+        <div class="page" id="page9">
+            <h3>👤 ملفي الشخصي</h3>
+            <div class="form-group">
+                <label>الاسم</label>
+                <input type="text" id="profileName" value="أحمد محمد">
+            </div>
+            <div class="form-group">
+                <label>البريد الإلكتروني</label>
+                <input type="email" id="profileEmail" value="ahmed@example.com">
+            </div>
+            <div class="form-group">
+                <label>رقم الجوال</label>
+                <input type="tel" id="profilePhone" value="0501234567">
+            </div>
+            <button class="btn" id="saveProfileBtn">💾 حفظ التعديلات</button>
+        </div>
+
+        <!-- الصفحة 10: الإعدادات -->
+        <div class="page" id="page10">
+            <h3>⚙️ الإعدادات</h3>
+            <div class="form-group">
+                <label>🔔 الإشعارات</label>
+                <select id="notifications">
+                    <option>تفعيل</option>
+                    <option>تعطيل</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>🌐 اللغة</label>
+                <select id="language">
+                    <option>العربية</option>
+                    <option>English</option>
+                </select>
+            </div>
+            <button class="btn" id="saveSettingsBtn">💾 حفظ الإعدادات</button>
+        </div>
+    </div>
+
+    <div class="bottom-nav">
+        <div class="nav-item active" data-page="page1">🏨 فنادق</div>
+        <div class="nav-item" data-page="page7">📋 حجوزاتي</div>
+        <div class="nav-item" data-page="page9">👤 حسابي</div>
+        <div class="nav-item" data-page="page10">⚙️ إعدادات</div>
+    </div>
+</div>
+
+<script>
+    // ===================== البيانات =====================
+    const hotels = [
+        { id: 1, name: "فندق النخلة الذهبي", location: "وسط المدينة", price: 250, rating: 4.8 },
+        { id: 2, name: "منتجع شاطئ اللؤلؤ", location: "الكورنيش", price: 350, rating: 4.9 },
+        { id: 3, name: "فندق الواحة", location: "المنطقة الدبلوماسية", price: 180, rating: 4.5 }
+    ];
+
+    let selectedHotel = null;
+    let tempBooking = null;
+    let myBookings = [];
+
+    let userProfile = {
+        name: "أحمد محمد",
+        email: "ahmed@example.com",
+        phone: "0501234567"
+    };
+
+    let appSettings = {
+        notifications: "تفعيل",
+        language: "العربية"
+    };
+
+    let currentPage = "page1";
+    let selectedBookingForDetail = null;
+
+    // ===================== دوال التنقل =====================
+    function showPage(pageId) {
+        // إخفاء كل الصفحات
+        document.querySelectorAll('.page').forEach(page => {
+            page.classList.remove('active');
+        });
+        // إظهار الصفحة المطلوبة
+        const targetPage = document.getElementById(pageId);
+        if (targetPage) {
+            targetPage.classList.add('active');
+        }
+        currentPage = pageId;
+
+        // تحديث زر الرجوع
+        const backBtn = document.getElementById('backBtn');
+        if (pageId === 'page1') {
+            backBtn.classList.add('hidden');
+        } else {
+            backBtn.classList.remove('hidden');
+        }
+
+        // تحديث عنوان الصفحة
+        const titles = {
+            page1: '🏨 الفنادق',
+            page2: '🏨 تفاصيل الفندق',
+            page3: '📝 حجز فندق',
+            page4: '📋 ملخص الحجز',
+            page5: '💳 الدفع',
+            page6: '✅ تم الحجز',
+            page7: '📋 حجوزاتي',
+            page8: '📄 تفاصيل الحجز',
+            page9: '👤 ملفي الشخصي',
+            page10: '⚙️ الإعدادات'
+        };
+        document.getElementById('pageTitle').innerText = titles[pageId] || 'تطبيق فنادق';
+
+        // تحديث التنقل السفلي
+        document.querySelectorAll('.nav-item').forEach(item => {
+            item.classList.remove('active');
+            if (item.getAttribute('data-page') === pageId) {
+                item.classList.add('active');
+            }
+        });
+
+        // تحديث محتوى بعض الصفحات
+        if (pageId === 'page1') renderHotels();
+        if (pageId === 'page7') renderMyBookings();
+        if (pageId === 'page9') loadProfileToForm();
+        if (pageId === 'page10') loadSettingsToForm();
+    }
+
+    // ===================== الصفحة 1: عرض الفنادق =====================
+    function renderHotels() {
+        const container = document.getElementById('hotelsContainer');
+        container.innerHTML = '';
+        hotels.forEach(hotel => {
+            const card = document.createElement('div');
+            card.className = 'hotel-card';
+            card.innerHTML = `
+                <div class="hotel-name">${hotel.name} ★ ${hotel.rating}</div>
+                <div>📍 ${hotel.location}</div>
+                <div class="hotel-price">💰 ${hotel.price} ريال / الليلة</div>
+            `;
+            card.onclick = () => {
+                selectedHotel = hotel;
+                showHotelDetails();
+                showPage('page2');
+            };
+            container.appendChild(card);
+        });
+    }
+
+    // الصفحة 2: تفاصيل الفندق
+    function showHotelDetails() {
+        if (!selectedHotel) return;
+        const container = document.getElementById('hotelDetails');
+        container.innerHTML = `
+            <div class="summary-box">
+                <h2>${selectedHotel.name}</h2>
+                <p>📍 ${selectedHotel.location}</p>
+                <p>⭐ التقييم: ${selectedHotel.rating} / 5</p>
+                <p>💰 السعر: ${selectedHotel.price} ريال لليلة</p>
+                <hr>
+                <p>✅ واي فاي مجاني</p>
+                <p>✅ إفطار شامل</p>
+                <p>✅ موقف سيارات</p>
+            </div>
+        `;
+    }
+
+    // الصفحة 3 ← 4: إنشاء الملخص
+    function createSummary() {
+        const name = document.getElementById('guestName').value;
+        const checkin = document.getElementById('checkin').value;
+        const checkout = document.getElementById('checkout').value;
+        const rooms = document.getElementById('rooms').value;
+
+        if (!name || !checkin || !checkout) {
+            alert('الرجاء إدخال جميع البيانات');
+            return false;
+        }
+
+        const nights = Math.ceil((new Date(checkout) - new Date(checkin)) / (1000 * 60 * 60 * 24));
+        if (nights <= 0) {
+            alert('تاريخ المغادرة يجب أن يكون بعد تاريخ الوصول');
+            return false;
+        }
+
+        const total = nights * selectedHotel.price * parseInt(rooms);
+        
+        tempBooking = {
+            hotel: selectedHotel,
+            guestName: name,
+            checkin: checkin,
+            checkout: checkout,
+            nights: nights,
+            rooms: parseInt(rooms),
+            total: total
+        };
+
+        const summaryDiv = document.getElementById('summary');
+        summaryDiv.innerHTML = `
+            <div class="summary-box">
+                <h3>📋 ملخص حجزك</h3>
+                <p><strong>🏨 الفندق:</strong> ${selectedHotel.name}</p>
+                <p><strong>👤 الاسم:</strong> ${name}</p>
+                <p><strong>📅 الوصول:</strong> ${checkin}</p>
+                <p><strong>📅 المغادرة:</strong> ${checkout}</p>
+                <p><strong>🛏 عدد الليالي:</strong> ${nights}</p>
+                <p><strong>🚪 عدد الغرف:</strong> ${rooms}</p>
+                <p><strong>💰 الإجمالي:</strong> ${total} ريال</p>
+            </div>
+        `;
+        return true;
+    }
+
+    // الصفحة 6: عرض رسالة النجاح
+    function showSuccess() {
+        const successDiv = document.getElementById('successMessage');
+        successDiv.innerHTML = `
+            <div class="summary-box">
+                <h2>🎉 تم الحجز بنجاح!</h2>
+                <p>شكراً ${tempBooking.guestName}</p>
+                <p>تم حجز ${tempBooking.hotel.name}</p>
+                <p>المبلغ المدفوع: ${tempBooking.total} ريال</p>
+                <p>سيتم إرسال التأكيد على بريدك الإلكتروني</p>
+            </div>
+        `;
+    }
+
+    // حفظ الحجز في قائمة حجوزاتي
+    function saveBookingToMyList() {
+        const newBooking = {
+            id: Date.now(),
+            ...tempBooking,
+            bookingDate: new Date().toLocaleString()
+        };
+        myBookings.unshift(newBooking);
+    }
+
+    // الصفحة 7: عرض قائمة الحجوزات
+    function renderMyBookings() {
+        const container = document.getElementById('bookingsList');
+        if (myBookings.length === 0) {
+            container.innerHTML = '<div class="summary-box">📭 لا توجد حجوزات حالياً</div>';
+            return;
+        }
+        container.innerHTML = '';
+        myBookings.forEach(booking => {
+            const card = document.createElement('div');
+            card.className = 'hotel-card';
+            card.innerHTML = `
+                <div class="hotel-name">🏨 ${booking.hotel.name}</div>
+                <div>📅 ${booking.checkin} → ${booking.checkout}</div>
+                <div>💰 ${booking.total} ريال</div>
+                <div style="font-size: 12px; color: gray;">🆔 #${booking.id}</div>
+            `;
+            card.onclick = () => {
+                selectedBookingForDetail = booking;
+                showBookingDetail();
+                showPage('page8');
+            };
+            container.appendChild(card);
+        });
+    }
+
+    // الصفحة 8: تفاصيل حجز محدد
+    function showBookingDetail() {
+        if (!selectedBookingForDetail) return;
+        const b = selectedBookingForDetail;
+        const container = document.getElementById('bookingDetail');
+        container.innerHTML = `
+            <div class="summary-box">
+                <h3>📄 تفاصيل الحجز</h3>
+                <p><strong>رقم الحجز:</strong> #${b.id}</p>
+                <p><strong>الفندق:</strong> ${b.hotel.name}</p>
+                <p><strong>الضيف:</strong> ${b.guestName}</p>
+                <p><strong>الوصول:</strong> ${b.checkin}</p>
+                <p><strong>المغادرة:</strong> ${b.checkout}</p>
+                <p><strong>عدد الليالي:</strong> ${b.nights}</p>
+                <p><strong>الغرف:</strong> ${b.rooms}</p>
+                <p><strong>المبلغ:</strong> ${b.total} ريال</p>
+                <p><strong>تاريخ الحجز:</strong> ${b.bookingDate}</p>
+            </div>
+        `;
+    }
+
+    // الصفحة 9: تحميل بيانات الملف الشخصي
+    function loadProfileToForm() {
+        document.getElementById('profileName').value = userProfile.name;
+        document.getElementById('profileEmail').value = userProfile.email;
+        document.getElementById('profilePhone').value = userProfile.phone;
+    }
+
+    function saveProfile() {
+        userProfile.name = document.getElementById('profileName').value;
+        userProfile.email = document.getElementById('profileEmail').value;
+        userProfile.phone = document.getElementById('profilePhone').value;
+        alert('✅ تم حفظ الملف الشخصي بنجاح');
+    }
+
+    // الصفحة 10: إعدادات التطبيق
+    function loadSettingsToForm() {
+        document.getElementById('notifications').value = appSettings.notifications;
+        document.getElementById('language').value = appSettings.language;
+    }
+
+    function saveSettings() {
+        appSettings.notifications = document.getElementById('notifications').value;
+        appSettings.language = document.getElementById('language').value;
+        alert('✅ تم حفظ الإعدادات');
+    }
+
+    // ===================== ربط الأزرار =====================
+    document.getElementById('backBtn').onclick = () => {
+        if (currentPage === 'page2') showPage('page1');
+        else if (currentPage === 'page3') showPage('page2');
+        else if (currentPage === 'page4') showPage('page3');
+        else if (currentPage === 'page5') showPage('page4');
+        else if (currentPage === 'page6') showPage('page1');
+        else if (currentPage === 'page8') showPage('page7');
+        else if (currentPage === 'page9') showPage('page1');
+        else if (currentPage === 'page10') showPage('page1');
+        else showPage('page1');
+    };
+
+    document.getElementById('toBookingBtn').onclick = () => {
+        if (selectedHotel) showPage('page3');
+    };
+
+    document.getElementById('toSummaryBtn').onclick = () => {
+        if (createSummary()) {
+            showPage('page4');
+        }
+    };
+
+    document.getElementById('toPaymentBtn').onclick = () => {
+        showPage('page5');
+    };
+
+    document.getElementById('confirmPaymentBtn').onclick = () => {
+        if (tempBooking) {
+            saveBookingToMyList();
+            showSuccess();
+            showPage('page6');
+        } else {
+            alert('خطأ في بيانات الحجز');
+        }
+    };
+
+    document.getElementById('newBookingBtn').onclick = () => {
+        showPage('page1');
+    };
+
+    document.getElementById('myBookingsBtn').onclick = () => {
+        renderMyBookings();
+        showPage('page7');
+    };
+
+    document.getElementById('backToBookings').onclick = () => {
+        renderMyBookings();
+        showPage('page7');
+    };
+
+    document.getElementById('saveProfileBtn').onclick = () => {
+        saveProfile();
+    };
+
+    document.getElementById('saveSettingsBtn').onclick = () => {
+        saveSettings();
+    };
+
+    // التنقل السفلي
+    document.querySelectorAll('.nav-item').forEach(item => {
+        item.onclick = () => {
+            const pageId = item.getAttribute('data-page');
+            showPage(pageId);
+        };
+    });
+
+    // تعيين التواريخ الافتراضية
+    const today = new Date();
+    const tomorrow = new Date(today);
+    tomorrow.setDate(today.getDate() + 1);
+    const nextWeek = new Date(today);
+    nextWeek.setDate(today.getDate() + 5);
+    
+    document.getElementById('checkin').value = today.toISOString().slice(0,10);
+    document.getElementById('checkout').value = nextWeek.toISOString().slice(0,10);
+    document.getElementById('guestName').value = userProfile.name;
+
+    // بدء التطبيق
+    renderHotels();
+    showPage('page1');
+</script>
+</body>
+</html>
